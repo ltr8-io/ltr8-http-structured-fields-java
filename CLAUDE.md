@@ -183,8 +183,8 @@ Each is easy to break silently; the test that holds it is named.
   import's refusal is reached from a text, with no cause kept: `ImportsTest`.
 - Each reason of a read is given at its index, whole, over a range and over a sequence that is no `String`:
   `SyntaxReasonTest`.
-- A value is refused as it is made where §4.1 could not write it, and written as §4.1 does; a Decimal is held as
-  given and written rounded: `ValueTest`, `RoundTripTest`.
+- A value is refused as it is made where §4.1 could not write it, and written as §4.1 does; a Decimal is rounded
+  as it is made, in a time that does not grow with the `BigDecimal` given: `ValueTest`, `RoundTripTest`.
 - The length is judged before the text, at the default and the ceiling, and a refusal holds nothing of the text:
   `ParserOptionsTest`, `ImportsTest`.
 - The public surface, the module's exports and requires, and the sealed kinds are exactly those listed:

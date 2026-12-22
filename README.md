@@ -87,10 +87,13 @@ String or a Token of a character it cannot hold, and a Display String with a lon
 `StructuredFieldValueException`, whose `reason()` names the rule: `KEY`, `INTEGER_RANGE`, `DECIMAL_RANGE`,
 `STRING_CHARACTER`, `TOKEN`, `DATE_RANGE` and `DISPLAY_STRING_SCALAR`. So a value that is made can be written.
 
-A Decimal is held as it is given, with no trailing zero but the one after the point, and is rounded as it is written:
-to three places, the even digit at a midpoint (§4.1.5). `new SfDecimal(new BigDecimal("0.0005"))` writes `0.0`, and its
-`value()` is still 0.0005. `SfDate.ofEpochSecond(long)` makes a Date of a count, and refuses a count out of range as
-`DATE_RANGE` before an `Instant` is made of it.
+A Decimal is rounded as it is made, as §4.1.5 rounds it when it is written: to three places, the even digit at a
+midpoint. Its `value()` is the number written, with no trailing zero but the one after the point:
+`new SfDecimal(new BigDecimal("0.0005"))` is the Decimal `0.0`, and equal to `new SfDecimal(BigDecimal.ZERO)`. So a
+Decimal holds at most fifteen digits whatever it is made of, and two are equal exactly where they are written alike.
+
+`SfDate.ofEpochSecond(long)` makes a Date of a count, and refuses a count out of range as `DATE_RANGE` before an
+`Instant` is made of it.
 
 ## What it reads, and what it refuses
 
@@ -99,9 +102,18 @@ preceded by `", "`, as §4.2 says a field of several lines is read. A text, or a
 `CharSequence`, and a field's octets as they arrive, by `parse(byte[], from, to)`, each octet an ASCII character.
 
 Refused with a `StructuredFieldSyntaxException`: anything that is not a field of the type. Its `reason()` is a code
-saying what is wrong, one of 27, and its `index()` where: an index into the caller's sequence, in its UTF-16 units, or
-into the octets. Both are the contract between the ports. A character beyond US-ASCII is refused `NOT_ASCII` at the
-first, before anything else is read. A text that ends inside a String, a Byte Sequence, a Display String or an Inner
+saying what is wrong, one of 27, and its `index()` where. The reason and the position are the contract between the
+ports; the hub's cases count the position in code points of the text from its start, or in octets where the text is
+octets. This port's `index()` counts the caller's own units from the start of what the caller handed: UTF-16 units of
+the `CharSequence`, or octets of the `byte[]`, and over a range `[from, to)` from the start of the whole sequence or
+array, not from `from`. Every character before a refusal's index within what is read is ASCII, since a character
+beyond it is refused at the first. So over a whole text the index is also its count of code points. Over a range, the
+characters before `from` are the caller's own and may be of any kind, and the index counts them in UTF-16 units: a
+character beyond U+FFFF before `from` counts two. `index() - from` is always the count of code points from the range's
+start.
+
+A character beyond US-ASCII is refused `NOT_ASCII` at the first, before every other reason; only the text's length is
+judged before it. A text that ends inside a String, a Byte Sequence, a Display String or an Inner
 List is refused at its end, and so is a `,` with no member after it. A number refused for its digits is refused at the
 digit past the bound. A minor version may add a reason; a caller that matches every reason keeps a default arm.
 
@@ -171,8 +183,8 @@ capability the suite asks of one.
   text, which a field of no lines is.
 - **A Boolean true is written by its key alone** where it is a Dictionary's member or a parameter, as `i` and `;hit`
   are, and read so.
-- **Index is in the caller's units**: UTF-16 units of a `CharSequence`, or octets of a `byte[]`. The hub's cases count
-  code points, and the suite's reader converts.
+- **Index is in the caller's units**: UTF-16 units of a `CharSequence`, or octets of a `byte[]`, from the start of
+  the whole sequence where a range is read. The hub's cases count code points, and the suite's reader converts.
 - **A key is lower-case**: `A=1` is refused `KEY`, and `SfDictionary.of().with("A", ...)` is refused `KEY` as it is
   made.
 - **A Decimal is not rounded as it is read**: a text of more than three places is refused, as §4.2.4 says.

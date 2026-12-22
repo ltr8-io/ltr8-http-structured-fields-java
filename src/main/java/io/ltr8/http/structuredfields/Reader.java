@@ -204,7 +204,14 @@ final class Reader {
         while (at < to && isKeyChar(charAt(text, at))) {
             at++;
         }
-        return text.subSequence(start, at).toString();
+        String key = text.subSequence(start, at).toString();
+        // The copy, and not the caller's sequence, is what a value holds, and no value judges it again: a sequence
+        // that changes during the read, or whose subSequence breaks its contract, fails here and makes no key that
+        // could not be written.
+        if (key.length() != at - start || Rfc9651.keyFault(key) >= 0) {
+            throw fail(Reason.KEY, start);
+        }
+        return key;
     }
 
     /**

@@ -13,5 +13,5 @@ port; its patch is this port's own.
   `StructuredFieldConstraintException` of its length, under the sealed `StructuredFieldParserException`; a value's is
   a `StructuredFieldValueException`, with one of 7 reasons. None holds anything of the text.
 - An Integer's and a Decimal's digits are read by ltr8-number, a Date's seconds by ltr8-datetime, a Byte Sequence's
-  base64 by ltr8-bytes, and a Display String's UTF-8 by ltr8-unicode-units; a Decimal is written rounded by
-  ltr8-number's writer.
+  base64 by ltr8-bytes, and a Display String's UTF-8 by ltr8-unicode-units; a Decimal is rounded as it is made, by
+  ltr8-number's writer, and holds the number it writes.

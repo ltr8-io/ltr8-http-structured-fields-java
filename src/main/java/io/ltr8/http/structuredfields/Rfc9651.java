@@ -60,18 +60,30 @@ final class Rfc9651 {
         return isDigit(c) || (c >= 'a' && c <= 'f');
     }
 
+    /** §4.1.1.3 and §4.2.3.3: the index of the first character {@code key} may not hold there, or -1 where none. */
+    static int keyFault(String key) {
+        if (key.isEmpty() || !(isLcalpha(charAt(key, 0)) || charAt(key, 0) == '*')) {
+            return 0;
+        }
+        for (int i = 1; i < key.length(); i++) {
+            if (!isKeyChar(charAt(key, i))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     /** §4.1.1.3: the key, or a refusal. */
     static String key(String key) {
-        if (key.isEmpty() || !(isLcalpha(charAt(key, 0)) || charAt(key, 0) == '*')) {
+        int fault = keyFault(key);
+        if (fault == 0) {
             throw new StructuredFieldValueException(Reason.KEY,
                     "a key begins with a lower-case letter or '*', and this one " + (key.isEmpty() ? "is empty"
                             : "does not"));
         }
-        for (int i = 1; i < key.length(); i++) {
-            if (!isKeyChar(charAt(key, i))) {
-                throw new StructuredFieldValueException(Reason.KEY, "a key holds lower-case letters, digits and "
-                        + "_ - . * alone, and this one holds another at index " + i);
-            }
+        if (fault > 0) {
+            throw new StructuredFieldValueException(Reason.KEY, "a key holds lower-case letters, digits and "
+                    + "_ - . * alone, and this one holds another at index " + fault);
         }
         return key;
     }

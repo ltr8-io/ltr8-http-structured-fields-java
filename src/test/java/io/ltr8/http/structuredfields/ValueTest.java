@@ -6,9 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import io.ltr8.http.structuredfields.StructuredFieldValueException.Reason;
 import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -123,11 +126,12 @@ class ValueTest {
     }
 
     /**
-     * A Decimal is held as given, with no trailing zero but one after the point, and §4.1.5 rounds it as it is written:
-     * to three places, the even digit where it is midway, with no trailing zero but one.
+     * A Decimal is rounded as it is made, as §4.1.5 rounds it when it is written: to three places, the even digit where
+     * it is midway, with no trailing zero but one. It holds that number, and is equal to another exactly where the two
+     * are written alike.
      */
     @Test
-    void aDecimalIsHeldAsGivenAndWrittenRounded() {
+    void aDecimalIsRoundedAsItIsMade() {
         Map<String, String> written = new LinkedHashMap<>();
         written.put("1.5", "1.5");
         written.put("1.50", "1.5");
@@ -152,17 +156,52 @@ class ValueTest {
             BigDecimal given = new BigDecimal(each.getKey());
             SfDecimal decimal = new SfDecimal(given);
             assertEquals(each.getValue(), decimal.toString(), each.getKey());
-            assertEquals(0, given.compareTo(decimal.value()), each.getKey());
-            assertEquals(new SfDecimal(new BigDecimal(each.getValue())), SfItem.parse(decimal.toString()).bareItem(),
-                    each.getKey());
+            assertEquals(new BigDecimal(each.getValue()), decimal.value(), each.getKey());
+            assertEquals(new SfDecimal(new BigDecimal(each.getValue())), decimal, each.getKey());
+            assertEquals(decimal, SfItem.parse(decimal.toString()).bareItem(), each.getKey());
         }
         assertEquals(new BigDecimal("1.5"), new SfDecimal(new BigDecimal("1.500")).value());
         assertEquals(new BigDecimal("2.0"), new SfDecimal(new BigDecimal("2")).value());
         assertEquals(new BigDecimal("100.0"), new SfDecimal(new BigDecimal("1E+2")).value());
-        assertEquals(new BigDecimal("-0.0004"), new SfDecimal(new BigDecimal("-0.00040")).value());
+        assertEquals(new BigDecimal("0.0"), new SfDecimal(new BigDecimal("-0.00040")).value());
         assertEquals(new SfDecimal(new BigDecimal("1.5")), new SfDecimal(new BigDecimal("1.500")));
+        assertEquals(new SfDecimal(new BigDecimal("1.5")), new SfDecimal(new BigDecimal("1.5004")));
+        assertEquals(new SfDecimal(new BigDecimal("0.0")), new SfDecimal(new BigDecimal("0.0004")));
+        assertEquals(new SfDecimal(new BigDecimal("0.0")).hashCode(), new SfDecimal(new BigDecimal("0.0004")).hashCode());
         assertNotEquals(new SfDecimal(new BigDecimal("1.5")), new SfDecimal(new BigDecimal("1.501")));
-        assertNotEquals(new SfDecimal(new BigDecimal("0.0")), new SfDecimal(new BigDecimal("0.0004")));
+    }
+
+    /**
+     * A Decimal of a vast precision or scale is made, compared, hashed and written in a time that does not grow with
+     * it: of a vast run of trailing zeros, of nines, of digits past the third place, and of a value too large. Each is
+     * held to two seconds, far over what it takes, and far under the time a strip of the zeros took on Java 21.
+     */
+    @Test
+    void aDecimalOfVastDigitsIsMadeInATimeThatDoesNotGrowWithThem() {
+        BigInteger ten = BigInteger.TEN.pow(200_000);
+        Map<BigDecimal, String> made = new LinkedHashMap<>();
+        made.put(new BigDecimal(ten, 199_999), "10.0");
+        made.put(new BigDecimal(BigInteger.valueOf(15).multiply(ten), 200_001), "1.5");
+        made.put(new BigDecimal(ten.subtract(BigInteger.ONE), 200_000), "1.0");
+        made.put(new BigDecimal(ten.subtract(BigInteger.ONE), 199_998), "100.0");
+        made.put(new BigDecimal(ten.add(BigInteger.valueOf(12_345)), 199_990), "10000000000.0");
+        made.put(new BigDecimal(ten.multiply(BigInteger.valueOf(-7)), 200_002), "-0.07");
+        for (Map.Entry<BigDecimal, String> each : made.entrySet()) {
+            SfDecimal decimal = assertTimeoutPreemptively(Duration.ofSeconds(2), () -> {
+                SfDecimal value = new SfDecimal(each.getKey());
+                value.hashCode();
+                value.equals(new SfDecimal(new BigDecimal(each.getValue())));
+                value.toString();
+                return value;
+            }, each::getValue);
+            assertEquals(each.getValue(), decimal.toString());
+            assertEquals(new SfDecimal(new BigDecimal(each.getValue())), decimal);
+            assertEquals(new BigDecimal(each.getValue()), decimal.value());
+        }
+        BigDecimal tooLarge = new BigDecimal(ten, -5);
+        StructuredFieldValueException refused = assertTimeoutPreemptively(Duration.ofSeconds(2),
+                () -> assertThrows(StructuredFieldValueException.class, () -> new SfDecimal(tooLarge)));
+        assertEquals(Reason.DECIMAL_RANGE, refused.reason());
     }
 
     @Test
@@ -293,6 +332,23 @@ class ValueTest {
         members.add(SfItem.of(new SfInteger(2)));
         assertEquals("1", list.toString());
         assertThrows(UnsupportedOperationException.class, () -> list.members().add(SfItem.of(new SfInteger(3))));
+        List<SfItem> items = new ArrayList<>(List.of(SfItem.of(new SfInteger(1))));
+        InnerList inner = new InnerList(items, parameters);
+        items.add(SfItem.of(new SfInteger(2)));
+        assertEquals("(1);a=1", inner.toString());
+        assertThrows(UnsupportedOperationException.class, () -> inner.items().add(SfItem.of(new SfInteger(3))));
+        LinkedHashMap<String, Member> entries = new LinkedHashMap<>(Map.of("a", SfItem.of(new SfInteger(1))));
+        SfDictionary dictionary = SfDictionary.of(entries);
+        entries.put("b", SfItem.of(new SfInteger(2)));
+        entries.put("a", SfItem.of(new SfInteger(3)));
+        assertEquals("a=1", dictionary.toString());
+        assertEquals(1, dictionary.size());
+        assertThrows(UnsupportedOperationException.class, () -> dictionary.asMap().put("c", inner));
+        assertEquals("a=1, b=2", dictionary.with("b", SfItem.of(new SfInteger(2))).toString());
+        assertEquals("a=1", dictionary.toString());
+        assertEquals(";a=1;b", parameters.with("b", new SfBoolean(true)).toString());
+        assertEquals(";a=1", parameters.toString());
+        assertThrows(UnsupportedOperationException.class, () -> parameters.asMap().remove("a"));
         byte[] octets = {1, 2, 3};
         SfByteSequence bytes = new SfByteSequence(octets);
         octets[0] = 9;

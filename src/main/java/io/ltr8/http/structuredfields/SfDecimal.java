@@ -9,29 +9,29 @@ import java.util.Objects;
  * A Decimal (RFC 9651 §3.3.2): a number of at most twelve digits before its point and three after it, held exactly as
  * a {@link BigDecimal}, never as a {@code double}.
  *
- * <p><b>A Decimal is rounded when it is written</b>, as §4.1.5 rounds it: {@code toString()} is the number rounded to
- * three places, to the nearest and to the even digit where it is midway, with no trailing zero but one after the
- * point, as ltr8-number's writer of a decimal to places writes it: {@code 1.5}, {@code -0.25}, {@code 10.0}, and
- * {@code 2.0} for {@code 2.0005}. A Decimal read from a text has three places at most, so it is written as it was read
- * but for its zeros. {@link #value()} is the number as made, of its own scale: {@code 1.50} and {@code 1.5} make equal
- * Decimals, held as {@code 1.5}, and {@code 2} is held as {@code 2.0}. Two Decimals are equal where their numbers are,
- * so {@code 2.0005} and {@code 2.0} are not, though each is written {@code 2.0}.
+ * <p><b>A Decimal is rounded as it is made</b>, as §4.1.5 rounds it when it is written: to three places, to the
+ * nearest and to the even digit where it is midway, by ltr8-number's writer of a decimal to places. {@link #value()} is
+ * the number that writer wrote, with no trailing zero but one after the point: {@code 1.50} makes the Decimal
+ * {@code 1.5}, {@code 2} makes {@code 2.0}, and {@code 2.0005} makes {@code 2.0}. So a Decimal holds at most fifteen
+ * digits whatever {@code BigDecimal} it is made of, two Decimals are equal exactly where they are written alike, and
+ * {@code toString()} is that text. A Decimal read from a text has three places at most, so it is the number read.
  *
- * @param value the number, with no trailing zero but one after the point
+ * @param value the number, rounded to three places, with no trailing zero but one after the point
  */
 public record SfDecimal(BigDecimal value) implements BareItem {
 
     /**
-     * The Decimal {@code value}.
+     * The Decimal of {@code value} rounded to three places. The time it takes does not grow with the precision or the
+     * scale of {@code value} but as ltr8-number's writer's does, and nothing after it does.
      *
      * @throws StructuredFieldValueException {@code DECIMAL_RANGE}, if it has more than twelve digits before its point
      *         once rounded to three places
      * @throws NullPointerException if {@code value} is null
      */
     public SfDecimal {
-        text(Objects.requireNonNull(value, "value"));
-        BigDecimal stripped = value.stripTrailingZeros();
-        value = stripped.setScale(Math.max(stripped.scale(), 1));
+        // The writer's text, and not the value given, is held: a strip of a vast value's zeros is quadratic in its
+        // digits on Java 21, and the text is at most fifteen digits, written by the one rule both ways.
+        value = new BigDecimal(text(Objects.requireNonNull(value, "value")));
     }
 
     @Override

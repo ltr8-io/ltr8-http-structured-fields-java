@@ -14,8 +14,9 @@ package io.ltr8.http.structuredfields;
  *
  * <p>An index points at the first character the grammar does not admit, or at the end of the text where more was
  * wanted. It counts UTF-16 units from the start of the sequence given, or octets where octets were read, so where a
- * range of it was read the index is into the caller's own buffer. Every character before it within the range is
- * ASCII, but where the reason is {@code NOT_ASCII}, which points at the first that is not. Every reason names a
+ * range of it was read the index is into the caller's own buffer, counting what is before the range in the same
+ * units. Every character before it within the range is ASCII, since {@code NOT_ASCII} points at the first that is
+ * not, so the index less the range's start is the count of code points from that start. Every reason names a
  * position.
  *
  * <p>Refusals are not meant to be serialized; no serialized form is kept between versions.

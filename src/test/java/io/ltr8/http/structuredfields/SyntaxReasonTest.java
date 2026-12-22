@@ -240,6 +240,43 @@ class SyntaxReasonTest {
         assertEquals(SfDictionary.of(), SfDictionary.parse("   "));
     }
 
+    /**
+     * A key is judged as it is held: a sequence whose {@code subSequence} answers other characters than its
+     * {@code charAt}, against {@code CharSequence}'s contract, is refused {@code KEY} at the key's start, and makes no
+     * value with a key that could not be written.
+     */
+    @Test
+    void aKeyIsJudgedAsTheCopyItIsHeldAs() {
+        for (String held : List.of("Ab", "a b", "", "abc", "1a")) {
+            CharSequence lying = new CharSequence() {
+                private final String text = "x=1, ab=2";
+
+                @Override
+                public int length() {
+                    return text.length();
+                }
+
+                @Override
+                public char charAt(int index) {
+                    return text.charAt(index);
+                }
+
+                @Override
+                public CharSequence subSequence(int start, int end) {
+                    return start == 5 ? held : text.subSequence(start, end);
+                }
+
+                @Override
+                public String toString() {
+                    return text;
+                }
+            };
+            StructuredFieldSyntaxException refused = assertThrows(StructuredFieldSyntaxException.class,
+                    () -> SfDictionary.parse(lying), held);
+            assertEquals("KEY at 5", refused.reason() + " at " + refused.index(), held);
+        }
+    }
+
     /** The message states the index and the reason's words, and nothing of the text. */
     @Test
     void theMessageIsTheIndexAndTheReasonsWords() {

@@ -97,22 +97,22 @@ class RoundTripTest {
     }
 
     /**
-     * A Decimal of more than three places is held as given and written as §4.1.5 rounds it, to three places and the
-     * even digit at a midpoint, which {@code BigDecimal}'s own rounding states independently; the text reads back to
-     * the rounded value.
+     * A Decimal of more than three places is rounded as it is made, as §4.1.5 rounds it when it is written, to three
+     * places and the even digit at a midpoint, which {@code BigDecimal}'s own rounding states independently; it holds
+     * that number, and its text reads back to it.
      */
     @Test
-    void aDecimalOfMorePlacesIsWrittenRoundedAndReadsBackRounded() {
+    void aDecimalOfMorePlacesIsRoundedAsItIsMadeAndReadsBackTheSame() {
         for (int i = 0; i < 5_000; i++) {
             int places = random.nextInt(4, 7);
             long bound = 1_000_000_000_000L * (long) Math.pow(10, places);
             BigDecimal given = BigDecimal.valueOf(random.nextLong(-bound / 2, bound / 2), places);
             BigDecimal rounded = given.setScale(3, java.math.RoundingMode.HALF_EVEN);
             SfDecimal decimal = new SfDecimal(given);
-            assertEquals(0, given.compareTo(decimal.value()), given::toString);
             String expected = CaseValues.shortest(rounded);
+            assertEquals(new BigDecimal(expected), decimal.value(), given::toString);
             assertEquals(expected, decimal.toString(), given::toString);
-            assertEquals(new SfDecimal(rounded), SfItem.parse(decimal.toString()).bareItem(), given::toString);
+            assertEquals(decimal, SfItem.parse(decimal.toString()).bareItem(), given::toString);
         }
     }
 
