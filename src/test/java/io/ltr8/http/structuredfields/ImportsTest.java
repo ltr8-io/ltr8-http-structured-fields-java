@@ -117,7 +117,7 @@ class ImportsTest {
     @Test
     void aRefusalNoRowMapsIsAFaultOfThisLibrary() {
         IllegalStateException fault = assertThrows(IllegalStateException.class,
-                () -> Imports.numberRefused("12", 0, 2, 2));
+                () -> Imports.numberRefused("12", 2, 2));
         assertNull(fault.getCause());
     }
 

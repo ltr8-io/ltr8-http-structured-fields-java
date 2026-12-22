@@ -33,8 +33,7 @@ final class Keyed<V> {
 
     /** A copy with {@code key} given {@code value}: in its place where it is held, and otherwise last. */
     LinkedHashMap<String, V> with(String key, V value) {
-        LinkedHashMap<String, V> copy = LinkedHashMap.newLinkedHashMap(map.size() + 1);
-        copy.putAll(map);
+        LinkedHashMap<String, V> copy = new LinkedHashMap<>(map);
         copy.put(Rfc9651.key(Objects.requireNonNull(key, "key")), Objects.requireNonNull(value, "value"));
         return copy;
     }
@@ -66,6 +65,7 @@ final class Keyed<V> {
 
     @Override
     public int hashCode() {
-        return 31 * keys.hashCode() + map.hashCode();
+        // Equal keys and values in the same order are equal maps, so the map's hash is consistent with equals.
+        return map.hashCode();
     }
 }

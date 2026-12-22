@@ -31,7 +31,7 @@ public record SfDecimal(BigDecimal value) implements BareItem {
     public SfDecimal {
         text(Objects.requireNonNull(value, "value"));
         BigDecimal stripped = value.stripTrailingZeros();
-        value = stripped.scale() < 1 ? stripped.setScale(1) : stripped;
+        value = stripped.setScale(Math.max(stripped.scale(), 1));
     }
 
     @Override

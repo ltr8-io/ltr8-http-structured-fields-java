@@ -36,7 +36,7 @@ public record SfDisplayString(String value) implements BareItem {
     @Override
     public String toString() {
         byte[] octets = value.getBytes(StandardCharsets.UTF_8);
-        StringBuilder output = new StringBuilder(octets.length + 3).append("%\"");
+        StringBuilder output = new StringBuilder().append("%\"");
         for (byte octet : octets) {
             int b = octet & 0xFF;
             if (b == '%' || b == '"' || b < 0x20 || b > 0x7E) {

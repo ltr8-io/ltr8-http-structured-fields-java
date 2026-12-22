@@ -29,7 +29,7 @@ public record SfString(String value) implements BareItem {
 
     @Override
     public String toString() {
-        StringBuilder output = new StringBuilder(value.length() + 2).append('"');
+        StringBuilder output = new StringBuilder().append('"');
         for (int i = 0; i < value.length(); i++) {
             char c = Rfc9651.charAt(value, i);
             if (c == '\\' || c == '"') {

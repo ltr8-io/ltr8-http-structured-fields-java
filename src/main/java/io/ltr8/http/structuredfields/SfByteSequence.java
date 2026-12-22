@@ -21,11 +21,6 @@ public record SfByteSequence(byte[] value) implements BareItem {
         value = value.clone();
     }
 
-    /** The octets of {@code octets} over {@code [from, to)}, copied once. */
-    SfByteSequence(byte[] octets, int from, int to) {
-        this(from == 0 && to == octets.length ? octets : Arrays.copyOfRange(octets, from, to));
-    }
-
     /** The octets, a new array on every call. */
     @Override
     public byte[] value() {
@@ -59,7 +54,6 @@ public record SfByteSequence(byte[] value) implements BareItem {
 
     @Override
     public String toString() {
-        String base64 = Imports.BASE64.text(value);
-        return new StringBuilder(base64.length() + 2).append(':').append(base64).append(':').toString();
+        return ":" + Imports.BASE64.text(value) + ":";
     }
 }

@@ -210,6 +210,10 @@ class ValueTest {
         assertEquals("u=3, i, t;x=\"y\", f=?0, l=(1 abc;a=1;b;c=?0);q=0.5", dictionary.toString());
         assertEquals("", SfDictionary.of().toString());
         assertEquals(dictionary, SfDictionary.parse(dictionary.toString()));
+        // The README's.
+        assertEquals("ExampleCache;hit", SfList.of(new SfItem(new SfToken("ExampleCache"), Parameters.of().with("hit",
+                new SfBoolean(true)))).toString());
+        assertEquals("a=1, b;x", SfDictionary.parse("a=1,  b=?1;x").toString());
     }
 
     /** RFC 9651's Priority (RFC 9218), a Dictionary, as the README reads and writes it. */

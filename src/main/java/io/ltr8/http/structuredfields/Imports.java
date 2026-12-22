@@ -17,6 +17,7 @@ import io.ltr8.number.DecimalWriter;
 import io.ltr8.number.NumberGrammar;
 import io.ltr8.number.NumberParser;
 import java.time.Instant;
+import java.util.Arrays;
 
 /**
  * The parts of RFC 9651 another ltr8 library reads and writes, each under the settings the hub's suite names (its
@@ -70,7 +71,7 @@ final class Imports {
      */
     static final BytesParser<Object> BYTE_SEQUENCE = BytesEncoding.BASE64.parser()
             .allowMissingPadding(true)
-            .reading((octets, from, to) -> new SfByteSequence(octets, from, to),
+            .reading((octets, from, to) -> new SfByteSequence(Arrays.copyOfRange(octets, from, to)),
                     BytesRefusal.of(Imports::byteSequenceRefused,
                             (text, from, to, constraint, count, bound) -> unmapped("ltr8-bytes' " + constraint)))
             .build();
@@ -86,11 +87,11 @@ final class Imports {
     }
 
     /**
-     * The reason of a {@link #NUMBER} scan of a number that begins at {@code start} and is refused at {@code index},
-     * {@code CHARACTER} where it is before {@code end} and {@code END} at it: the first row of the suite's map that
-     * holds, by the character before the index and the one at it.
+     * The reason of a {@link #NUMBER} scan of a number refused at {@code index}, {@code CHARACTER} where it is before
+     * {@code end} and {@code END} at it: the first row of the suite's map that holds, by the character before the index
+     * and the one at it.
      */
-    static Reason numberRefused(CharSequence text, int start, int index, int end) {
+    static Reason numberRefused(CharSequence text, int index, int end) {
         char before = charAt(text, index - 1);
         if (before == '-') {
             return Reason.NUMBER_DIGIT;
@@ -104,8 +105,9 @@ final class Imports {
                 return Reason.DECIMAL_INTEGER_DIGITS;
             }
             if (isDigit(at)) {
-                return index - 4 >= start && charAt(text, index - 4) == '.' ? Reason.DECIMAL_FRACTION_DIGITS
-                        : Reason.INTEGER_DIGITS;
+                // A digit is refused fifteen past an Integer's start or four past a Decimal's point, which is at
+                // least one past its start, so index - 4 is within the number.
+                return charAt(text, index - 4) == '.' ? Reason.DECIMAL_FRACTION_DIGITS : Reason.INTEGER_DIGITS;
             }
         }
         // A number begins with '-' or a digit and is read with no exponent, so no other refusal is met.

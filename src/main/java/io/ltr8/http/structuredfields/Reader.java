@@ -28,9 +28,10 @@ import java.util.List;
  * Sequence's base64 ltr8-bytes', each under the settings {@link Imports} holds: this finds where each begins, hands it
  * the range the hub's suite names, and maps its refusal to a reason and an index of its own.
  *
- * <p>No step looks behind it or reads a character twice but a Byte Sequence's and a Display String's, which are read
- * once to find their end and once to decode, so a read is linear in the text. An Inner List holds Items alone, so the
- * reads nest two deep at most.
+ * <p>Each character is read a bounded number of times: a number's run is scanned, searched for its point and read; a
+ * Byte Sequence's and a Display String's content once to find its end and once to decode; and the text once more,
+ * from the start, where a step fails, to find a character beyond US-ASCII. So a read is linear in the text. An Inner
+ * List holds Items alone, so the reads nest two deep at most, and no text deepens the stack.
  */
 final class Reader {
 
@@ -73,9 +74,7 @@ final class Reader {
         List<Member> members = new ArrayList<>();
         while (at < to) {
             members.add(itemOrInnerList());
-            if (separated()) {
-                break;
-            }
+            separator();
         }
         return new SfList(members);
     }
@@ -84,10 +83,10 @@ final class Reader {
      * §4.2.1's and §4.2.2's steps after a member: OWS, then the end, which ends the members, or a {@code ,}, OWS and
      * more of the text.
      */
-    private boolean separated() {
+    private void separator() {
         discardOws();
         if (at == to) {
-            return true;
+            return;
         }
         if (charAt(text, at) != ',') {
             throw fail(Reason.SEPARATOR, at);
@@ -97,7 +96,6 @@ final class Reader {
         if (at == to) {
             throw fail(Reason.TRAILING_COMMA, at);
         }
-        return false;
     }
 
     /** §4.2.1.1. */
@@ -113,10 +111,10 @@ final class Reader {
     private InnerList innerList() {
         at++;
         List<SfItem> items = new ArrayList<>();
-        while (at < to) {
+        while (true) {
             discardSpaces();
             if (at == to) {
-                break;
+                throw fail(Reason.INNER_LIST_UNCLOSED, to);
             }
             if (charAt(text, at) == ')') {
                 at++;
@@ -127,7 +125,6 @@ final class Reader {
                 throw fail(Reason.INNER_LIST_SEPARATOR, at);
             }
         }
-        throw fail(Reason.INNER_LIST_UNCLOSED, to);
     }
 
     /** §4.2.2: a key given twice keeps its first place and its last value, as {@code LinkedHashMap.put} does. */
@@ -143,9 +140,7 @@ final class Reader {
                 member = new SfItem(SfBoolean.TRUE, parameters());
             }
             dictionary.put(key, member);
-            if (separated()) {
-                break;
-            }
+            separator();
         }
         return new SfDictionary(dictionary);
     }
@@ -222,7 +217,7 @@ final class Reader {
         int end = Imports.NUMBER.scan(text, start, to);
         if (end < 0) {
             int refused = ~end;
-            throw fail(Imports.numberRefused(text, start, refused, to), refused);
+            throw fail(Imports.numberRefused(text, refused, to), refused);
         }
         at = end;
         for (int i = start; i < end; i++) {
