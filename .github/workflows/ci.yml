@@ -31,10 +31,15 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      # The suite's reader reads .suite/ and fails without it, so the pin is shown fetchable before there is a reader.
-      # A runner has no clone of the hub, so the script takes the pinned commit from GitHub.
+      # The suite's reader reads .suite/ and fails without it. A runner has no clone of the hub, so the script takes the
+      # pinned commit from GitHub.
       - name: Fetch the conformance suite
         run: scripts/fetch-suite.sh
+
+      # settings.gradle.kts includes ltr8-number, ltr8-datetime and ltr8-bytes from .deps/ and fails without them. A
+      # runner has no clone of them, so the script takes each pinned commit from GitHub.
+      - name: Fetch the unreleased dependencies
+        run: scripts/fetch-deps.sh
 
       # Compiles for 21 whichever JDK runs it, generates the Javadoc under doclint, and runs the tests on this JDK.
       - name: Build and test
