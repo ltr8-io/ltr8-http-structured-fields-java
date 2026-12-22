@@ -1,12 +1,13 @@
 # ltr8-http-structured-fields — RFC 9651 Structured Field Values for HTTP
 
-A Java library that is to read and write the Structured Field Values of RFC 9651: the Lists, Dictionaries and Items in
-which new HTTP fields are defined. Nothing is implemented yet: the repository holds the build, CI, the scripts and these
-rules, and no source and no module descriptor, since a module cannot export an empty package. Its runtime dependencies
-are to be of the ltr8 family alone: it may depend on another ltr8 library, and on nothing outside the family. It
-declares none yet. The hub's `docs/surface.md` says what it is to import, a number from ltr8-number, a count of seconds
-from ltr8-datetime and base64 from ltr8-bytes, and the text's length in code points from ltr8-unicode-units, and what
-it keeps of RFC 9651's own; how the build takes the three that are not yet released is the implementer's to propose.
+A Java library that reads and writes the Structured Field Values of RFC 9651: the Lists, Dictionaries and Items in
+which new HTTP fields are defined. Its package and module are `io.ltr8.http.structuredfields`, a name that awaits the
+owner. Its runtime dependencies are of the ltr8 family alone: it may depend on another ltr8 library, and on nothing
+outside the family. It imports an Integer's and a Decimal's digits and a Decimal's text from ltr8-number, a Date's
+seconds from ltr8-datetime, a Byte Sequence's base64 from ltr8-bytes, and a text's length in code points and a Display
+String's UTF-8 from ltr8-unicode-units, as the hub's `docs/surface.md` and the suite's README say, and maps each
+import's refusal to its own reason and index by that README's map, never passing one through. The first three are
+taken at commits no release holds yet (Build).
 
 `README.md` is the account a consumer reads. Outstanding work is the hub's issues, and this repository keeps no list
 of its own.
@@ -34,7 +35,8 @@ decisions, which await the owner.
   `allowX` admits what RFC 9651 refuses, and `refuseX` refuses what it admits. An option that changes what the grammar
   reads gives a syntax refusal; one that judges the value read gives a constraint named for it.
 - **Every type of a variable length has a maximum length by default**, which a caller can raise to an upper bound of
-  eight times it, counted in code points. The default awaits the hub's ruling.
+  eight times it, counted in code points. A field's is proposed at 32,768, at most 262,144, awaiting the hub's
+  ruling.
 - **No class implements `Serializable`**, and none uses any other part of Java's serialization. An exception inherits
   it from `Throwable`: its serialized form is no part of what the library promises, no test holds it, and the
   library's documentation says that its refusals are not meant to be serialized and that no serialized form is kept
@@ -51,13 +53,14 @@ decisions, which await the owner.
 - **No version is set.** `build.gradle.kts` sets no `version`, so Gradle's `unspecified` stands, and nothing in the
   README or the changelog names one, until the owner has agreed that a version is ready to be released.
 
-A draft of this library was written inside ltr8-http's Java port, ltr8-io/ltr8-http-java#28, and is not merged.
-Whether its code moves here, and how, is open at the hub.
+A draft of this library was written inside ltr8-http's Java port, ltr8-io/ltr8-http-java#28, and is not merged. This
+port starts from its types and its reader, and imports what the draft read itself.
 
 ## Build
 
 ```
 scripts/fetch-suite.sh           # the conformance suite at the hub commit SUITE_PIN names, into .suite/
+scripts/fetch-deps.sh            # ltr8-number, ltr8-datetime and ltr8-bytes at DEPENDENCY_PINS, into .deps/
 ./gradlew build                  # compiles, generates the Javadoc (doclint) and runs the tests
 ./gradlew publishToMavenLocal    # unsigned, and needs no key
 scripts/check-line-length.sh     # lines this working tree adds over 125 characters
@@ -70,8 +73,15 @@ and on the latest by running the build under each (`JAVA_HOME`).
 and that commit into `.suite/PIN`: from the hub's clone at `../../hubs/ltr8-http-structured-fields` when it holds the
 commit, and otherwise from GitHub. It replaces a `.suite/` at another commit and leaves one at the pin alone. CI runs it
 before the build. `.suite/` is ignored by git and is in no jar. The suite's `README.md` is the contract a reader is
-written to. The reader is not written yet: once it is, it fails without `.suite/` or with `.suite/PIN` other than
-`SUITE_PIN`, and never skips. Moving the pin is a change of its own.
+written to. The reader, `HubVectorsTest` over `io.ltr8.vectors.HubSuite`, fails without `.suite/` or with
+`.suite/PIN` other than `SUITE_PIN`, and skips nothing. Moving the pin is a change of its own.
+
+`scripts/fetch-deps.sh` brings each port `DEPENDENCY_PINS` names, at its commit, into `.deps/<repository>/`, and the
+commit into `.deps/<repository>.pin`: by `git archive` from the clone beside this one when it holds the commit, so that
+its working tree is never read, and otherwise from GitHub. `settings.gradle.kts` includes each as a build of its own,
+and refuses a `.deps/` at another commit. Gradle builds each one's jar and substitutes it for the module the build
+file names with no version. CI runs the script before the build. `.deps/` is ignored by git. Moving a pin is a change
+of its own; when the three are released, the pins and the script go and the build names their versions.
 
 ## A change
 
@@ -164,5 +174,18 @@ There is no release workflow, and the repository holds no secret.
 
 ## Invariants
 
-Each is easy to break silently; the test that holds it is named. None is written yet: the first implementation adds
-each with its test.
+Each is easy to break silently; the test that holds it is named.
+
+- Every case of the hub's suite passes, through every entry point, and the reader fails a planted wrong answer of each
+  kind: `HubVectorsTest`.
+- The reading agrees with an oracle written from §4.2 alone, on generated and mutated texts: `OracleTest`.
+- Each bound of a bare item the imports read is read at it and refused past it, and each row of the map from an
+  import's refusal is reached from a text, with no cause kept: `ImportsTest`.
+- Each reason of a read is given at its index, whole, over a range and over a sequence that is no `String`:
+  `SyntaxReasonTest`.
+- A value is refused as it is made where §4.1 could not write it, and written as §4.1 does; a Decimal is held as
+  given and written rounded: `ValueTest`, `RoundTripTest`.
+- The length is judged before the text, at the default and the ceiling, and a refusal holds nothing of the text:
+  `ParserOptionsTest`, `ImportsTest`.
+- The public surface, the module's exports and requires, and the sealed kinds are exactly those listed:
+  `PublicSurfaceTest`.

@@ -15,6 +15,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
@@ -65,8 +68,13 @@ class HubVectorsTest {
     }
 
     static List<String> judge(Case c) {
+        return judge(c, Plant.NONE);
+    }
+
+    /** The case judged, with the library's answer changed as {@code plant} says, so that the reader is seen to fail it. */
+    static List<String> judge(Case c, Plant plant) {
         if (c.value() != null) {
-            return write(c);
+            return write(c, plant);
         }
         StructuredFieldParser.Builder<?> builder = builder(c.format());
         if (c.option("max_length") != null) {
@@ -91,22 +99,22 @@ class HubVectorsTest {
             byte[] octets = c.octets();
             byte[] buffer = surrounded(octets);
             int from = BEFORE.getBytes(StandardCharsets.UTF_8).length;
-            reads.add(new Read("parser.parse(byte[])", () -> parser.parse(octets, 0, octets.length), i -> i));
+            reads.add(new Read("parser.parse(byte[])", () -> parser.parse(octets, 0, octets.length), i -> i, plant));
             reads.add(new Read("parser.parse(byte[], from, to)",
-                    () -> parser.parse(buffer, from, from + octets.length), i -> i - from));
+                    () -> parser.parse(buffer, from, from + octets.length), i -> i - from, plant));
         } else {
             String text = c.input();
             String buffer = BEFORE + text + AFTER;
             int from = BEFORE.length();
             int to = from + text.length();
-            reads.add(new Read("parser.parse", () -> parser.parse(text), i -> Case.codePoints(text, i)));
+            reads.add(new Read("parser.parse", () -> parser.parse(text), i -> Case.codePoints(text, i), plant));
             reads.add(new Read("parser.parse(StringBuilder)", () -> parser.parse(new StringBuilder(text)),
-                    i -> Case.codePoints(text, i)));
+                    i -> Case.codePoints(text, i), plant));
             reads.add(new Read("parser.parse(from, to)", () -> parser.parse(buffer, from, to),
-                    i -> Case.codePoints(text, i - from)));
+                    i -> Case.codePoints(text, i - from), plant));
             if (c.options() == null) {
                 reads.add(new Read(c.format() + ".parse", () -> staticParse(c.format(), text),
-                        i -> Case.codePoints(text, i)));
+                        i -> Case.codePoints(text, i), plant));
             }
             if (!hasLoneSurrogate(text)) {
                 byte[] octets = text.getBytes(StandardCharsets.UTF_8);
@@ -114,16 +122,16 @@ class HubVectorsTest {
                 int octetsFrom = BEFORE.getBytes(StandardCharsets.UTF_8).length;
                 Function<Integer, Integer> octetIndex = i -> codePointOfOctet(text, i);
                 reads.add(new Read("parser.parse(byte[])", () -> parser.parse(octets, 0, octets.length),
-                        octetIndex));
+                        octetIndex, plant));
                 reads.add(new Read("parser.parse(byte[], from, to)",
                         () -> parser.parse(surrounded, octetsFrom, octetsFrom + octets.length),
-                        i -> codePointOfOctet(text, i - octetsFrom)));
+                        i -> codePointOfOctet(text, i - octetsFrom), plant));
             }
             boolean accepts = c.accepted() != null;
-            quiet("parser.tryParse", parser.tryParse(text), accepts, c, differences);
+            quiet("parser.tryParse", parser.tryParse(text), accepts, c, differences, plant);
             same("parser.isValid", parser.isValid(text), accepts, differences);
             if (c.options() == null) {
-                quiet(c.format() + ".tryParse", staticTryParse(c.format(), text), accepts, c, differences);
+                quiet(c.format() + ".tryParse", staticTryParse(c.format(), text), accepts, c, differences, plant);
                 same(c.format() + ".isValid", staticIsValid(c.format(), text), accepts, differences);
             }
         }
@@ -175,7 +183,7 @@ class HubVectorsTest {
         return false;
     }
 
-    private static List<String> write(Case c) {
+    private static List<String> write(Case c, Plant plant) {
         Object made;
         try {
             made = CaseValues.make(c.format(), c.value());
@@ -183,7 +191,7 @@ class HubVectorsTest {
             return c.refused() != null ? List.of() : List.of("making the value was refused for " + e.reason()
                     + ", expected the text " + HubSuite.describe(c.written()));
         }
-        String written = made.toString();
+        String written = plant.written(made.toString());
         if (c.refused() != null) {
             return List.of("the value was made and written as " + HubSuite.describe(written) + ", expected "
                     + HubSuite.expected(c.refused()));
@@ -224,18 +232,18 @@ class HubVectorsTest {
     }
 
     /** One entry point that throws its refusals, and the case's code-point index of an index it gives. */
-    private record Read(String name, Supplier<Object> call, Function<Integer, Integer> index) {
+    private record Read(String name, Supplier<Object> call, Function<Integer, Integer> index, Plant plant) {
 
         void judge(Case c, List<String> differences) {
             Object answered;
             try {
-                answered = call.get();
+                answered = plant.verdict(call);
             } catch (StructuredFieldSyntaxException syntax) {
                 syntax(syntax, c, differences);
                 return;
             } catch (StructuredFieldConstraintException constraint) {
                 if (c.refused() == null || c.refused().constraint() == null
-                        || !named(constraint.constraint(), c.refused().constraint())) {
+                        || !plant.constraint(named(constraint.constraint(), c.refused().constraint()))) {
                     differences.add(name + " refused the constraint " + constraint.constraint() + ", expected "
                             + answer(c));
                 }
@@ -248,22 +256,22 @@ class HubVectorsTest {
                 differences.add(name + " accepted " + HubSuite.describe(answered.toString()) + ", expected "
                         + answer(c));
             } else {
-                value(name, answered, c, differences);
+                value(name, answered, c, differences, plant);
             }
         }
 
         private void syntax(StructuredFieldSyntaxException syntax, Case c, List<String> differences) {
             HubSuite.Refusal expected = c.refused();
+            String reason = plant.reason(syntax.reason().name());
             Integer at;
             try {
-                at = index.apply(syntax.index());
+                at = plant.index(index.apply(syntax.index()));
             } catch (IllegalArgumentException e) {
                 differences.add(name + " refused " + syntax.reason() + " at " + syntax.index() + ", " + e.getMessage());
                 return;
             }
-            if (expected == null || !syntax.reason().name().equals(expected.reason())
-                    || !Objects.equals(at, expected.index())) {
-                differences.add(name + " refused " + syntax.reason() + " at " + at + ", expected " + answer(c));
+            if (expected == null || !reason.equals(expected.reason()) || !Objects.equals(at, expected.index())) {
+                differences.add(name + " refused " + reason + " at " + at + ", expected " + answer(c));
             }
         }
     }
@@ -272,12 +280,12 @@ class HubVectorsTest {
      * The value read is the case's, whole; it writes the case's text; and that text, read again with no bound but the
      * greatest, is the same value.
      */
-    private static void value(String name, Object read, Case c, List<String> differences) {
-        Object stated = CaseValues.state(read);
+    private static void value(String name, Object read, Case c, List<String> differences, Plant plant) {
+        Object stated = plant.value(CaseValues.state(read));
         if (!stated.equals(c.accepted())) {
             differences.add(HubSuite.differs(name + " read", c.accepted(), stated));
         }
-        String written = read.toString();
+        String written = plant.written(read.toString());
         if (!written.equals(c.written())) {
             differences.add(HubSuite.differs(name + " wrote", c.written(), written));
             return;
@@ -298,11 +306,12 @@ class HubVectorsTest {
         return constraint.name().equals(option.toUpperCase(Locale.ROOT));
     }
 
-    private static void quiet(String name, Optional<?> read, boolean accepts, Case c, List<String> differences) {
+    private static void quiet(String name, Optional<?> read, boolean accepts, Case c, List<String> differences,
+            Plant plant) {
         if (read.isPresent() != accepts) {
             differences.add(name + (accepts ? " refused" : " accepted") + ", expected " + answer(c));
         } else if (accepts) {
-            value(name, read.get(), c, differences);
+            value(name, read.get(), c, differences, plant);
         }
     }
 
@@ -310,5 +319,98 @@ class HubVectorsTest {
         if (answered != expected) {
             differences.add(name + " answered " + answered);
         }
+    }
+
+    /**
+     * A wrong answer planted in the library's: its verdict turned, its reason, its index or its constraint changed, the
+     * first or the last pair of its value changed, or its written text changed. {@link #NONE} plants nothing.
+     */
+    record Plant(String kind) {
+
+        static final Plant NONE = new Plant("none");
+
+        Object verdict(Supplier<Object> call) {
+            if (!kind.equals("verdict")) {
+                return call.get();
+            }
+            try {
+                call.get();
+            } catch (StructuredFieldParserException refused) {
+                return SfItem.of(new SfInteger(0));
+            }
+            throw new StructuredFieldSyntaxException(StructuredFieldSyntaxException.Reason.BARE_ITEM, 0);
+        }
+
+        String reason(String reason) {
+            return kind.equals("reason") ? (reason.equals("KEY") ? "BARE_ITEM" : "KEY") : reason;
+        }
+
+        Integer index(Integer index) {
+            return kind.equals("index") ? Integer.valueOf(index + 1) : index;
+        }
+
+        boolean constraint(boolean named) {
+            return kind.equals("constraint") ? !named : named;
+        }
+
+        String written(String written) {
+            return kind.equals("written") ? written + " " : written;
+        }
+
+        Object value(Object stated) {
+            if (!kind.startsWith("value-") || !(stated instanceof List<?> members) || members.isEmpty()) {
+                return stated;
+            }
+            List<Object> changed = new ArrayList<>(members);
+            int at = kind.equals("value-first") ? 0 : changed.size() - 1;
+            changed.set(at, Map.of("changed", changed.get(at)));
+            return changed;
+        }
+    }
+
+    /**
+     * Each kind of wrong answer, planted in one case through the function that runs the suite, fails it: in that
+     * case's file and in the whole. Every other case is answered as passing, so that nothing else fails, and the case
+     * planted in is first seen to pass with nothing planted.
+     */
+    @TestFactory
+    List<DynamicTest> eachPlantedWrongAnswerFailsTheSuite() {
+        Map<String, String> plants = new LinkedHashMap<>();
+        plants.put("verdict", "httpwg-binary.1.basic-binary");
+        plants.put("verdict ", "httpwg-binary.3.padding-at-beginning");
+        plants.put("reason", "httpwg-binary.3.padding-at-beginning");
+        plants.put("index", "httpwg-binary.3.padding-at-beginning");
+        plants.put("constraint", "choice-length-limit.set.1.2");
+        plants.put("value-first", "httpwg-list.1.basic-list");
+        plants.put("value-last", "httpwg-list.1.basic-list");
+        plants.put("written", "httpwg-binary.1.basic-binary");
+        plants.put("written ", "writes.bare.1");
+        List<DynamicTest> tests = new ArrayList<>();
+        for (Map.Entry<String, String> each : plants.entrySet()) {
+            Plant plant = new Plant(each.getKey().strip());
+            String id = each.getValue();
+            tests.add(DynamicTest.dynamicTest(each.getKey().strip() + " in " + id, () -> {
+                boolean[] seen = {false};
+                List<DynamicTest> clean = HubSuite.tests("ltr8-http-structured-fields", FORMATS, LACKS, COUNTS,
+                        c -> c.id().equals(id) && (seen[0] = true) ? judge(c) : List.of());
+                assertEquals(0, failed(clean), "nothing planted");
+                assertTrue(seen[0], id + " is no case of the suite");
+                List<DynamicTest> planted = HubSuite.tests("ltr8-http-structured-fields", FORMATS, LACKS, COUNTS,
+                        c -> c.id().equals(id) ? judge(c, plant) : List.of());
+                assertEquals(2, failed(planted), "its file and the whole fail");
+            }));
+        }
+        return tests;
+    }
+
+    private static long failed(List<DynamicTest> tests) {
+        return tests.stream().filter(test -> {
+            try {
+                test.getExecutable().execute();
+                return false;
+            } catch (Throwable failed) {
+                return true;
+            }
+        }).count();
     }
 }
