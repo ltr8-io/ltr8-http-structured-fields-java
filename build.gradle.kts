@@ -19,6 +19,11 @@ java {
 }
 
 dependencies {
+    implementation("io.ltr8:ltr8-unicode-units:1.0.0")
+    // Built from .deps/ at the commits DEPENDENCY_PINS names (settings.gradle.kts), so none takes a version here.
+    implementation("io.ltr8:ltr8-number")
+    implementation("io.ltr8:ltr8-datetime")
+    implementation("io.ltr8:ltr8-bytes")
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -68,6 +73,12 @@ publishing {
     publications {
         create<MavenPublication>("mavenJava") {
             from(components["java"])
+            // A dependency built from .deps/ is declared with no version, and the POM names the one it resolved to.
+            versionMapping {
+                allVariants {
+                    fromResolutionResult()
+                }
+            }
             pom {
                 name.set(project.name)
                 description.set("The Structured Field Values of RFC 9651: Lists, Dictionaries and Items, read and written")
