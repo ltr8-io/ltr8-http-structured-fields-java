@@ -21,8 +21,9 @@ import java.util.Objects;
 public record SfDecimal(BigDecimal value) implements BareItem {
 
     /**
-     * The Decimal of {@code value} rounded to three places. The time it takes does not grow with the precision or the
-     * scale of {@code value} but as ltr8-number's writer's does, and nothing after it does.
+     * The Decimal of {@code value} rounded to three places. It takes time in proportion to the digits of
+     * {@code value}'s unscaled value, whatever its scale, as ltr8-number's writer does, and nothing after it grows with
+     * {@code value}.
      *
      * @throws StructuredFieldValueException {@code DECIMAL_RANGE}, if it has more than twelve digits before its point
      *         once rounded to three places

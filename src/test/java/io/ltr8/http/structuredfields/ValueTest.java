@@ -147,6 +147,7 @@ class ValueTest {
         written.put("0.0025", "0.002");
         written.put("0.0005", "0.0");
         written.put("0.00049999999999999999999", "0.0");
+        written.put("1e-999999999", "0.0");
         written.put("9.9995", "10.0");
         written.put("-1.0105", "-1.01");
         written.put("0.125", "0.125");
@@ -173,8 +174,9 @@ class ValueTest {
 
     /**
      * A Decimal of a vast precision or scale is made, compared, hashed and written in a time that does not grow with
-     * it: of a vast run of trailing zeros, of nines, of digits past the third place, and of a value too large. Each is
-     * held to two seconds, far over what it takes, and far under the time a strip of the zeros took on Java 21.
+     * it: of a vast run of trailing zeros, of nines, of digits past the third place, of a scale up to the greatest
+     * {@code int}, and of a value too large. Each is held to two seconds, far over what it takes, and far under the
+     * time a strip of the zeros took on Java 21, or ltr8-number's writer took before it answered a vast scale at once.
      */
     @Test
     void aDecimalOfVastDigitsIsMadeInATimeThatDoesNotGrowWithThem() {
@@ -186,6 +188,10 @@ class ValueTest {
         made.put(new BigDecimal(ten.subtract(BigInteger.ONE), 199_998), "100.0");
         made.put(new BigDecimal(ten.add(BigInteger.valueOf(12_345)), 199_990), "10000000000.0");
         made.put(new BigDecimal(ten.multiply(BigInteger.valueOf(-7)), 200_002), "-0.07");
+        made.put(new BigDecimal("1E-10000000"), "0.0");
+        made.put(new BigDecimal("1e-999999999"), "0.0");
+        made.put(new BigDecimal(BigInteger.ONE, 2_000_000_000), "0.0");
+        made.put(new BigDecimal(BigInteger.ONE, Integer.MAX_VALUE), "0.0");
         for (Map.Entry<BigDecimal, String> each : made.entrySet()) {
             SfDecimal decimal = assertTimeoutPreemptively(Duration.ofSeconds(2), () -> {
                 SfDecimal value = new SfDecimal(each.getKey());
