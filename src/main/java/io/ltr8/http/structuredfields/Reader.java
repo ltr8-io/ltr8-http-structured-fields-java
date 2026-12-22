@@ -5,7 +5,6 @@ import static io.ltr8.http.structuredfields.Rfc9651.isAlpha;
 import static io.ltr8.http.structuredfields.Rfc9651.isBase64Char;
 import static io.ltr8.http.structuredfields.Rfc9651.isDigit;
 import static io.ltr8.http.structuredfields.Rfc9651.isKeyChar;
-import static io.ltr8.http.structuredfields.Rfc9651.isLcalpha;
 import static io.ltr8.http.structuredfields.Rfc9651.isLowerHex;
 import static io.ltr8.http.structuredfields.Rfc9651.isPrintable;
 import static io.ltr8.http.structuredfields.Rfc9651.isTokenChar;
@@ -195,19 +194,16 @@ final class Reader {
         return parameters == null ? Parameters.of() : new Parameters(parameters);
     }
 
-    /** §4.2.3.3. */
+    /** §4.2.3.3: the run of key characters, refused where its first is no lower-case letter or {@code *}. */
     private String key() {
-        if (at == to || !(isLcalpha(charAt(text, at)) || charAt(text, at) == '*')) {
-            throw fail(Reason.KEY, at);
-        }
         int start = at;
         while (at < to && isKeyChar(charAt(text, at))) {
             at++;
         }
         String key = text.subSequence(start, at).toString();
-        // The copy, and not the caller's sequence, is what a value holds, and no value judges it again: a sequence
-        // that changes during the read, or whose subSequence breaks its contract, fails here and makes no key that
-        // could not be written.
+        // The copy, and not the caller's sequence, is judged, since it is what a value holds and no value judges it
+        // again: a sequence that changes during the read, or whose subSequence breaks its contract, fails here and
+        // makes no key that could not be written. A first character no key begins with fails here too.
         if (key.length() != at - start || Rfc9651.keyFault(key) >= 0) {
             throw fail(Reason.KEY, start);
         }

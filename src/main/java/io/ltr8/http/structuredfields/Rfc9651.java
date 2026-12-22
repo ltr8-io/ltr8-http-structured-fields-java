@@ -76,16 +76,12 @@ final class Rfc9651 {
     /** §4.1.1.3: the key, or a refusal. */
     static String key(String key) {
         int fault = keyFault(key);
-        if (fault == 0) {
-            throw new StructuredFieldValueException(Reason.KEY,
-                    "a key begins with a lower-case letter or '*', and this one " + (key.isEmpty() ? "is empty"
-                            : "does not"));
+        if (fault < 0) {
+            return key;
         }
-        if (fault > 0) {
-            throw new StructuredFieldValueException(Reason.KEY, "a key holds lower-case letters, digits and "
-                    + "_ - . * alone, and this one holds another at index " + fault);
-        }
-        return key;
+        throw new StructuredFieldValueException(Reason.KEY, fault == 0
+                ? "a key begins with a lower-case letter or '*', and this one " + (key.isEmpty() ? "is empty" : "does not")
+                : "a key holds lower-case letters, digits and _ - . * alone, and this one holds another at index " + fault);
     }
 
     /** §4.1.4: the Integer, or a refusal. */
