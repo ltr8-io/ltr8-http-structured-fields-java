@@ -24,7 +24,8 @@ proposal, and changes with the rulings.
   Display String's UTF-8. The first three are taken at commits no release holds yet ([Building](#building)).
 
 The coordinates are to be `io.ltr8:ltr8-http-structuredfields`. The module is `io.ltr8.http.structuredfields`,
-exporting the package of the same name. The name is proposed, and awaits the owner.
+exporting the package of the same name. The coordinates follow the project's name, which the owner set on 2026-12-23,
+and the module and package are that name with each hyphen a dot, as every ltr8 library's are.
 
 ## A first look
 
@@ -228,9 +229,10 @@ in full.
 ## Origin
 
 A draft of this library in Java was written inside ltr8-http's Java port, as
-[ltr8-io/ltr8-http-java#28](https://github.com/ltr8-io/ltr8-http-java/pull/28), which is not merged. The owner made the
-library a project of its own, since the draft restated parsers other ltr8 libraries hold. This port starts from the
-draft's types and reader, and imports the numbers, the Dates and the base64 the draft read itself.
+[ltr8-io/ltr8-http-java#28](https://github.com/ltr8-io/ltr8-http-java/pull/28), which was closed unmerged on
+2026-12-23. The owner made the library a project of its own, since the draft restated parsers other ltr8 libraries
+hold. This port starts from the draft's types and reader, and imports the numbers, the Dates and the base64 the draft
+read itself.
 
 ## Licence
 
