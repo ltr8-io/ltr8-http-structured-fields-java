@@ -1,12 +1,12 @@
-# ltr8-http-structured-fields
+# ltr8-http-structuredfields
 
-ltr8-http-structured-fields is a Java library that reads and writes the Structured Field Values of
+ltr8-http-structuredfields is a Java library that reads and writes the Structured Field Values of
 [RFC 9651](https://www.rfc-editor.org/rfc/rfc9651): the Lists, Dictionaries and Items in which new HTTP fields are
 defined, such as `u=3, i`, the Dictionary a `Priority` field carries. The grammar of a field itself, RFC 9110's `token`,
 `quoted-string` and list rule, is not this library's: it is [ltr8-http](https://github.com/ltr8-io/ltr8-http)'s.
 
-It is the Java port of the ltr8-http-structured-fields project, one library in several languages, whose hub is
-[ltr8-io/ltr8-http-structured-fields](https://github.com/ltr8-io/ltr8-http-structured-fields). The documentation of the
+It is the Java port of the ltr8-http-structuredfields project, one library in several languages, whose hub is
+[ltr8-io/ltr8-http-structuredfields](https://github.com/ltr8-io/ltr8-http-structuredfields). The documentation of the
 ltr8 libraries is published at https://ltr8.io.
 
 Nothing is released. What the library answers, and the names it answers by, are proposed at the hub, in its
@@ -23,7 +23,7 @@ proposal, and changes with the rulings.
   [ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units) 1.0.0 counts a text's code points and reads a
   Display String's UTF-8. The first three are taken at commits no release holds yet ([Building](#building)).
 
-The coordinates are to be `io.ltr8:ltr8-http-structured-fields`. The module is `io.ltr8.http.structuredfields`,
+The coordinates are to be `io.ltr8:ltr8-http-structuredfields`. The module is `io.ltr8.http.structuredfields`,
 exporting the package of the same name. The name is proposed, and awaits the owner.
 
 ## A first look
@@ -213,16 +213,16 @@ another, run the build with `JAVA_HOME` set to it.
 
 Every port of the project is to answer the same questions, and the ports agree on a version's `MAJOR.MINOR`, which
 means the same answers in each, but for the
-[differences the hub lists](https://github.com/ltr8-io/ltr8-http-structured-fields/blob/main/docs/differences.md). The
+[differences the hub lists](https://github.com/ltr8-io/ltr8-http-structuredfields/blob/main/docs/differences.md). The
 patch is each port's own: a fix to that port alone, which changes no answer the suite asks for and moves no other
 port's number. The hub keeps the project's conformance suite, texts and the answers every port must give, and the
 suite at version `MAJOR.MINOR` is the hub at the tag `vMAJOR.MINOR.0`.
 
 A problem with this library, or with the project, is reported at the hub's
-[issues](https://github.com/ltr8-io/ltr8-http-structured-fields/issues), whichever port it concerns. Pull requests are
+[issues](https://github.com/ltr8-io/ltr8-http-structuredfields/issues), whichever port it concerns. Pull requests are
 not accepted here: the ports must answer alike, so a change is made by the project across every port at once, from an
 issue at the hub, which a pull request to one port cannot do. The hub's
-[CONTRIBUTING.md](https://github.com/ltr8-io/ltr8-http-structured-fields/blob/main/CONTRIBUTING.md) gives the policy
+[CONTRIBUTING.md](https://github.com/ltr8-io/ltr8-http-structuredfields/blob/main/CONTRIBUTING.md) gives the policy
 in full.
 
 ## Origin

@@ -1,4 +1,4 @@
-rootProject.name = "ltr8-http-structured-fields"
+rootProject.name = "ltr8-http-structuredfields"
 
 // ltr8-number, ltr8-datetime and ltr8-bytes hold what this library imports in commits no release holds yet. Each is
 // built from its port's repository at the commit DEPENDENCY_PINS names, which scripts/fetch-deps.sh puts in .deps/,
