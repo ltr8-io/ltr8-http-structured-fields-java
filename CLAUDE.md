@@ -1,9 +1,10 @@
 # ltr8-http-structuredfields — RFC 9651 Structured Field Values for HTTP
 
 A Java library that reads and writes the Structured Field Values of RFC 9651: the Lists, Dictionaries and Items in
-which new HTTP fields are defined. Its package and module are `io.ltr8.http.structuredfields`, a name that awaits the
-owner. Its runtime dependencies are of the ltr8 family alone: it may depend on another ltr8 library, and on nothing
-outside the family. It imports an Integer's and a Decimal's digits and a Decimal's text from ltr8-number, a Date's
+which new HTTP fields are defined. Its package and module are `io.ltr8.http.structuredfields`: the project's name with
+each hyphen a dot, by the family's pattern. The owner has not ruled on the package apart from the project's name. Its
+runtime dependencies are of the ltr8 family alone: it may depend on another ltr8 library, and on nothing outside the
+family. It imports an Integer's and a Decimal's digits and a Decimal's text from ltr8-number, a Date's
 seconds from ltr8-datetime, a Byte Sequence's base64 from ltr8-bytes, and a text's length in code points and a Display
 String's UTF-8 from ltr8-unicode-units, as the hub's `docs/surface.md` and the suite's README say, and maps each
 import's refusal to its own reason and index by that README's map, never passing one through. The first three are
