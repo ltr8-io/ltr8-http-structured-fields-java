@@ -1,4 +1,4 @@
-# ltr8-http-structured-fields — RFC 9651 Structured Field Values for HTTP
+# ltr8-http-structuredfields — RFC 9651 Structured Field Values for HTTP
 
 A Java library that reads and writes the Structured Field Values of RFC 9651: the Lists, Dictionaries and Items in
 which new HTTP fields are defined. Its package and module are `io.ltr8.http.structuredfields`, a name that awaits the
@@ -12,10 +12,10 @@ taken at commits no release holds yet (Build).
 `README.md` is the account a consumer reads. Outstanding work is the hub's issues, and this repository keeps no list
 of its own.
 
-This repository is the Java port of the ltr8-http-structured-fields project, one library in several languages, managed
-from its hub, `ltr8-io/ltr8-http-structured-fields`. On the development machine the clones are sorted by kind: this
-repository is `java/ltr8-http-structured-fields-java` and the hub `hubs/ltr8-http-structured-fields`, so the hub is
-`../../hubs/ltr8-http-structured-fields` from here. The hub holds what every port shares: the issues, the conformance
+This repository is the Java port of the ltr8-http-structuredfields project, one library in several languages, managed
+from its hub, `ltr8-io/ltr8-http-structuredfields`. On the development machine the clones are sorted by kind: this
+repository is `java/ltr8-http-structuredfields-java` and the hub `hubs/ltr8-http-structuredfields`, so the hub is
+`../../hubs/ltr8-http-structuredfields` from here. The hub holds what every port shares: the issues, the conformance
 suite (`conformance/`), each question's name in each language (`docs/surface.md`), the differences that are deliberate
 (`docs/differences.md`) and the rules of a release (`docs/releasing.md`). Its first issue holds the project's open
 decisions, which await the owner.
@@ -43,7 +43,7 @@ decisions, which await the owner.
   between versions. No class declares a `serialVersionUID`, the build passes `-Xlint:-serial`, and no field is typed
   for serialization's sake.
 - **A change starts from an issue at the hub**, which commits and pull requests reference as
-  `Refs ltr8-io/ltr8-http-structured-fields#N` and never close: an issue that names ports is closed at the hub, when
+  `Refs ltr8-io/ltr8-http-structuredfields#N` and never close: an issue that names ports is closed at the hub, when
   its fix is released in every port it names. No issue is opened in this repository, and no pull request is taken from
   outside the project: a change is made across every port at once.
 - **The ports agree on `MAJOR.MINOR`, and the patch is this port's own.** Every port at `X.Y` gives the answers of the
@@ -53,8 +53,12 @@ decisions, which await the owner.
 - **No version is set.** `build.gradle.kts` sets no `version`, so Gradle's `unspecified` stands, and nothing in the
   README or the changelog names one, until the owner has agreed that a version is ready to be released.
 
-A draft of this library was written inside ltr8-http's Java port, ltr8-io/ltr8-http-java#28, and is not merged. This
-port starts from its types and its reader, and imports what the draft read itself.
+A draft of this library was written inside ltr8-http's Java port, ltr8-io/ltr8-http-java#28, and was closed unmerged
+on 2026-12-23. This port starts from its types and its reader, and imports what the draft read itself.
+
+The project was created on 2026-12-22 as ltr8-http-structured-fields, and this repository as
+ltr8-io/ltr8-http-structured-fields-java. Both were renamed on 2026-12-23, on the owner's word: "close ltr8-http-java#28
+and rename to ltr8-http-structuredfields". GitHub redirects the old names. The package and module are unchanged.
 
 ## Build
 
@@ -70,7 +74,7 @@ The build compiles for Java 21 on whichever JDK runs it. The tests run on that J
 and on the latest by running the build under each (`JAVA_HOME`).
 
 `scripts/fetch-suite.sh` brings the hub's `conformance/cases/`, at the commit `SUITE_PIN` names, into `.suite/cases/`,
-and that commit into `.suite/PIN`: from the hub's clone at `../../hubs/ltr8-http-structured-fields` when it holds the
+and that commit into `.suite/PIN`: from the hub's clone at `../../hubs/ltr8-http-structuredfields` when it holds the
 commit, and otherwise from GitHub. It replaces a `.suite/` at another commit and leaves one at the pin alone. CI runs it
 before the build. `.suite/` is ignored by git and is in no jar. The suite's `README.md` is the contract a reader is
 written to. The reader, `HubVectorsTest` over `io.ltr8.vectors.HubSuite`, fails without `.suite/` or with
@@ -113,15 +117,15 @@ Run these and report the results; fix what fails.
    `## Unreleased` in the same pull request.
 6. **This file's invariants are updated only if an invariant changed**, and each still names the test that holds it.
 7. **Check the hub's open issues**, which are the outstanding work
-   (`gh issue list -R ltr8-io/ltr8-http-structured-fields`). Ask of *each* "does this branch settle it, or make it
+   (`gh issue list -R ltr8-io/ltr8-http-structuredfields`). Ask of *each* "does this branch settle it, or make it
    false?", and name each one that it does in the report, for the manager. Closing an issue is the hub's.
 
 ### The pull request
 
-1. The issue at the hub that the work starts from (`gh issue view <n> -R ltr8-io/ltr8-http-structured-fields`): the
+1. The issue at the hub that the work starts from (`gh issue view <n> -R ltr8-io/ltr8-http-structuredfields`): the
    defect or the goal, and the durable record of *why*. It exists before the work does. No issue is opened in this
    repository; where the work has none at the hub, say so and wait for it.
-2. One commit, or the cadence the manager set; the message ends `Refs ltr8-io/ltr8-http-structured-fields#N`, then the
+2. One commit, or the cadence the manager set; the message ends `Refs ltr8-io/ltr8-http-structuredfields#N`, then the
    co-author line. Never a closing keyword (`Closes`, `Fixes`), in the commit or in the pull request.
 3. `git push -u origin <branch>`, then `gh pr create --base main`.
 4. CI, matched to the head commit: `gh pr checks --watch` can return at once with the *previous* commit's finished
@@ -149,7 +153,7 @@ There is no release workflow, and the repository holds no secret.
    gives the README the coordinates with that version. `SUITE_PIN` is already the hub commit tagged `vMAJOR.MINOR.0`.
 2. CI is green for the release change's merge commit on `main`, matched by its SHA, and that commit, and no other, is
    tagged `v<version>`, on the owner's word.
-3. `./gradlew centralBundle`, on that tag, makes `build/central/ltr8-http-structured-fields-<version>-central-bundle.zip`:
+3. `./gradlew centralBundle`, on that tag, makes `build/central/ltr8-http-structuredfields-<version>-central-bundle.zip`:
    the jars, the POM and the module metadata, each with its signature and checksums. It refuses a version left unset
    and a snapshot. The signer is the `gpg` on the path, or a key passed ascii-armoured in
    `ORG_GRADLE_PROJECT_signingKey` with its passphrase in `ORG_GRADLE_PROJECT_signingPassword`.

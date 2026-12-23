@@ -64,7 +64,7 @@ class HubVectorsTest {
 
     @TestFactory
     List<DynamicTest> everyCaseOfTheHubsSuiteHolds() {
-        return HubSuite.tests("ltr8-http-structured-fields", FORMATS, LACKS, COUNTS, HubVectorsTest::judge);
+        return HubSuite.tests("ltr8-http-structuredfields", FORMATS, LACKS, COUNTS, HubVectorsTest::judge);
     }
 
     static List<String> judge(Case c) {
@@ -391,11 +391,11 @@ class HubVectorsTest {
             String id = each.getValue();
             tests.add(DynamicTest.dynamicTest(each.getKey().strip() + " in " + id, () -> {
                 boolean[] seen = {false};
-                List<DynamicTest> clean = HubSuite.tests("ltr8-http-structured-fields", FORMATS, LACKS, COUNTS,
+                List<DynamicTest> clean = HubSuite.tests("ltr8-http-structuredfields", FORMATS, LACKS, COUNTS,
                         c -> c.id().equals(id) && (seen[0] = true) ? judge(c) : List.of());
                 assertEquals(0, failed(clean), "nothing planted");
                 assertTrue(seen[0], id + " is no case of the suite");
-                List<DynamicTest> planted = HubSuite.tests("ltr8-http-structured-fields", FORMATS, LACKS, COUNTS,
+                List<DynamicTest> planted = HubSuite.tests("ltr8-http-structuredfields", FORMATS, LACKS, COUNTS,
                         c -> c.id().equals(id) ? judge(c, plant) : List.of());
                 assertEquals(2, failed(planted), "its file and the whole fail");
             }));

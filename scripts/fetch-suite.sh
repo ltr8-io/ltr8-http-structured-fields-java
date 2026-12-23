@@ -3,7 +3,7 @@
 # SUITE_PIN names, as .suite/cases/, and that commit as .suite/PIN, which the suite's reader holds
 # to SUITE_PIN.
 #
-# The files come from the hub's clone at ../../hubs/ltr8-http-structured-fields, where the clones
+# The files come from the hub's clone at ../../hubs/ltr8-http-structuredfields, where the clones
 # are sorted by kind, when it holds the commit, read from the commit and never from its working
 # tree, and otherwise from GitHub, with no token. A .suite/ already at the pin is left alone; any
 # other is replaced whole. On failure the .suite/ there was stays as it was, and nothing
@@ -12,7 +12,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SUITE="$ROOT/.suite"
-HUB="$ROOT/../../hubs/ltr8-http-structured-fields"
+HUB="$ROOT/../../hubs/ltr8-http-structuredfields"
 
 fail() {
   echo "fetch-suite: $*" >&2
@@ -43,16 +43,16 @@ if git -C "$HUB" cat-file -e "$pin^{commit}" 2>/dev/null; then
     || fail "could not read conformance/cases at $pin from $HUB"
   cases="$stage/tree/conformance/cases"
 else
-  url="https://codeload.github.com/ltr8-io/ltr8-http-structured-fields/tar.gz/$pin"
+  url="https://codeload.github.com/ltr8-io/ltr8-http-structuredfields/tar.gz/$pin"
   echo "fetch-suite: taking $pin from $url"
   # The tarball's one top directory is the repository's name and the commit.
   curl --fail --silent --show-error --location --retry 3 --output "$archive" "$url" \
     || fail "could not fetch conformance/cases at $pin from GitHub"
   # macOS's tar unpacks an archive that lacks its last few octets, and gzip refuses it.
   gzip -t "$archive" \
-    && tar -xzf "$archive" -C "$stage/tree" "ltr8-http-structured-fields-$pin/conformance/cases" \
+    && tar -xzf "$archive" -C "$stage/tree" "ltr8-http-structuredfields-$pin/conformance/cases" \
     || fail "the archive of $pin from GitHub is cut short, or holds no conformance/cases of it"
-  cases="$stage/tree/ltr8-http-structured-fields-$pin/conformance/cases"
+  cases="$stage/tree/ltr8-http-structuredfields-$pin/conformance/cases"
 fi
 
 shopt -s nullglob

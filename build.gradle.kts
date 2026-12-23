@@ -82,7 +82,7 @@ publishing {
             pom {
                 name.set(project.name)
                 description.set("The Structured Field Values of RFC 9651: Lists, Dictionaries and Items, read and written")
-                url.set("https://github.com/ltr8-io/ltr8-http-structured-fields-java")
+                url.set("https://github.com/ltr8-io/ltr8-http-structuredfields-java")
                 licenses {
                     license {
                         name.set("The Apache License, Version 2.0")
@@ -97,14 +97,14 @@ publishing {
                     }
                 }
                 scm {
-                    url.set("https://github.com/ltr8-io/ltr8-http-structured-fields-java")
-                    connection.set("scm:git:https://github.com/ltr8-io/ltr8-http-structured-fields-java.git")
-                    developerConnection.set("scm:git:ssh://git@github.com/ltr8-io/ltr8-http-structured-fields-java.git")
+                    url.set("https://github.com/ltr8-io/ltr8-http-structuredfields-java")
+                    connection.set("scm:git:https://github.com/ltr8-io/ltr8-http-structuredfields-java.git")
+                    developerConnection.set("scm:git:ssh://git@github.com/ltr8-io/ltr8-http-structuredfields-java.git")
                 }
                 // The project's hub takes the issues of every port, so that a report is answered in each.
                 issueManagement {
                     system.set("GitHub")
-                    url.set("https://github.com/ltr8-io/ltr8-http-structured-fields/issues")
+                    url.set("https://github.com/ltr8-io/ltr8-http-structuredfields/issues")
                 }
             }
         }
